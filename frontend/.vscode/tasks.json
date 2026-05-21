@@ -1,0 +1,11 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Crear proyecto Astro",
+			"type": "shell",
+			"command": "npm create astro@latest -- --template minimal",
+			"group": "build"
+		}
+	]
+}

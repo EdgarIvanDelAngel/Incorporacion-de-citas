@@ -1,0 +1,49 @@
+---
+import '../styles/global.css';
+---
+
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Veterinarias</title>
+  </head>
+  <body class="bg-gray-100 min-h-screen py-12 px-4">
+    <div class="max-w-4xl mx-auto">
+      <h1 class="text-3xl font-bold mb-6 text-center">Veterinarias Registradas</h1>
+      <div id="veterinariasContainer" class="space-y-4">
+        <p class="text-center text-gray-500">Cargando veterinarias...</p>
+      </div>
+      <a href="/bienvenido" class="block text-center mt-8 text-blue-600 hover:underline">Volver a Inicio</a>
+    </div>
+    <script>
+      async function cargarVeterinarias() {
+        try {
+          const res = await fetch('http://localhost:8000/veterinarias');
+          if (res.ok) {
+            const veterinarias = await res.json();
+            const container = document.getElementById('veterinariasContainer');
+            
+            if (veterinarias.length === 0) {
+              container.innerHTML = '<p class="text-center text-gray-500">No hay veterinarias registradas</p>';
+              return;
+            }
+            
+            container.innerHTML = veterinarias.map(v => `
+              <div class="bg-white rounded shadow-md p-6">
+                <h2 class="text-xl font-bold text-blue-700">${v.nombre}</h2>
+                <p class="text-gray-700"><strong>Dirección:</strong> ${v.direccion}</p>
+                <p class="text-gray-700"><strong>Teléfono:</strong> ${v.telefono}</p>
+                <p class="text-gray-700"><strong>Correo:</strong> ${v.correo}</p>
+              </div>
+            `).join('');
+          }
+        } catch (error) {
+          document.getElementById('veterinariasContainer').innerHTML = '<p class="text-center text-red-500">Error al cargar veterinarias</p>';
+        }
+      }
+      
+      cargarVeterinarias();
+    </script>
+  </body>
+</html>

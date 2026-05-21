@@ -1,0 +1,79 @@
+---
+import '../styles/global.css';
+---
+
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Registrar Veterinaria</title>
+  </head>
+  <body class="bg-gradient-to-b from-green-50 via-white to-green-50 min-h-screen flex items-center justify-center p-6">
+    <div class="max-w-lg mx-auto bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-xl">🐾</div>
+        <div>
+          <div class="text-sm text-gray-500">Registro</div>
+          <div class="text-lg font-bold text-green-700">Clínica Veterinaria Huellitas Felices</div>
+        </div>
+      </div>
+      <h1 class="text-2xl font-semibold mb-4 text-center">Registrar Veterinaria</h1>
+      <form id="registroForm" class="space-y-4">
+        <div>
+          <label for="nombre" class="block text-sm font-medium text-gray-700">Nombre</label>
+          <input type="text" id="nombre" name="nombre" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="direccion" class="block text-sm font-medium text-gray-700">Dirección</label>
+          <input type="text" id="direccion" name="direccion" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="telefono" class="block text-sm font-medium text-gray-700">Teléfono</label>
+          <input type="tel" id="telefono" name="telefono" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="correo" class="block text-sm font-medium text-gray-700">Correo</label>
+          <input type="email" id="correo" name="correo" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <button type="submit" class="w-full py-2 px-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">Registrar</button>
+        <p id="errorMsg" class="text-red-500 text-sm mt-2 hidden"></p>
+        <p id="successMsg" class="text-green-500 text-sm mt-2 hidden">¡Veterinaria registrada exitosamente!</p>
+      </form>
+      <div class="text-center mt-4">
+        <a href="/" class="text-green-700 font-medium hover:underline">Volver al inicio</a>
+      </div>
+    </div>
+    <script>
+      document.getElementById('registroForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const nombre = document.getElementById('nombre').value;
+        const direccion = document.getElementById('direccion').value;
+        const telefono = document.getElementById('telefono').value;
+        const correo = document.getElementById('correo').value;
+        
+        const res = await fetch('http://localhost:8000/veterinarias', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nombre, direccion, telefono, correo })
+        });
+        
+        const errorMsg = document.getElementById('errorMsg');
+        const successMsg = document.getElementById('successMsg');
+        
+        if (res.ok) {
+          successMsg.classList.remove('hidden');
+          errorMsg.classList.add('hidden');
+          document.getElementById('registroForm').reset();
+          setTimeout(() => {
+            window.location.href = '/bienvenido';
+          }, 2000);
+        } else {
+          const error = await res.json();
+          errorMsg.textContent = error.detail || 'Error al registrar la veterinaria';
+          errorMsg.classList.remove('hidden');
+          successMsg.classList.add('hidden');
+        }
+      });
+    </script>
+  </body>
+</html>

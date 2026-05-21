@@ -1,0 +1,133 @@
+---
+import '../styles/global.css';
+---
+
+<section class="min-h-screen bg-gradient-to-b from-green-50 via-white to-green-50 py-12">
+  <div class="max-w-3xl mx-auto bg-white p-6 rounded-2xl shadow-xl border border-gray-100">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-xl">🐶</div>
+      <div>
+        <div class="text-sm text-gray-500">Clínica</div>
+        <div class="text-lg font-bold text-green-700">Clínica Veterinaria Huellitas Felices</div>
+      </div>
+    </div>
+    <h1 class="text-2xl font-bold mb-4">Mascotas</h1>
+
+    <form id="mascotaForm" class="space-y-3 mb-6" data-edit-id="">
+      <input type="text" id="m_nombre" placeholder="Nombre" required class="w-full p-2 border rounded" />
+      <input type="text" id="m_especie" placeholder="Especie" required class="w-full p-2 border rounded" />
+      <input type="text" id="m_raza" placeholder="Raza" required class="w-full p-2 border rounded" />
+      <input type="number" id="m_edad" placeholder="Edad" required class="w-full p-2 border rounded" />
+      <input type="number" id="m_cliente_id" placeholder="ID del cliente" required class="w-full p-2 border rounded" />
+      <div class="flex items-center gap-2">
+        <button id="mascotaSubmit" type="submit" class="py-2 px-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">Crear mascota</button>
+        <button id="mascotaCancel" type="button" class="py-2 px-4 bg-gray-200 text-gray-700 rounded-lg hidden">Cancelar</button>
+      </div>
+      <p id="m_error" class="text-red-500 text-sm hidden"></p>
+      <p id="m_success" class="text-green-500 text-sm hidden"></p>
+    </form>
+
+    <div class="mt-6 text-center">
+      <a href="/bienvenido" class="inline-block text-green-700 font-medium">Volver al menú principal</a>
+    </div>
+  </div>
+</section>
+
+<section class="py-12">
+  <div class="max-w-3xl mx-auto">
+    <h2 class="text-2xl font-bold mb-4">Mascotas registradas</h2>
+    <div id="listaMascotas" class="space-y-4">
+      <p class="text-gray-500">Cargando mascotas...</p>
+    </div>
+  </div>
+</section>
+  </div>
+</section>
+
+<script>
+    async function cargar() {
+    const res = await fetch('http://localhost:8000/mascotas');
+    const lista = await res.json();
+    const cont = document.getElementById('listaMascotas');
+    if (!lista.length) cont.innerHTML = '<p class="text-gray-500">No hay mascotas</p>';
+    cont.innerHTML = lista.map(m => `\n      <div class="p-4 border rounded">\n        <div class=\"flex justify-between items-start\">\n          <h3 class=\"font-bold\">${m.nombre} <span class=\"text-sm text-gray-500\">(#${m.id})</span></h3>\n          <div class=\"space-x-2\">\n            <button data-id=\"${m.id}\" data-nombre=\"${m.nombre}\" data-especie=\"${m.especie}\" data-raza=\"${m.raza}\" data-edad=\"${m.edad}\" data-cliente=\"${m.cliente_id}\" class=\"editar bg-yellow-400 text-white py-1 px-2 rounded\">Editar</button>\n            <button data-id=\"${m.id}\" class=\"eliminar bg-red-500 text-white py-1 px-2 rounded\">Eliminar</button>\n          </div>\n        </div>\n        <p>Raza: ${m.raza} - Edad: ${m.edad}</p>\n        <p>Cliente ID: ${m.cliente_id}</p>\n      </div>\n    `).join('');
+
+    document.querySelectorAll('.eliminar').forEach(b=> b.addEventListener('click', async e => {
+      const id = e.target.getAttribute('data-id');
+      if (!confirm('¿Eliminar mascota?')) return;
+      await fetch(`http://localhost:8000/mascotas/${id}`, { method: 'DELETE' });
+      cargar();
+    }));
+
+    document.querySelectorAll('.editar').forEach(b=> b.addEventListener('click', async e => {
+      const id = e.target.getAttribute('data-id');
+      const nombre = e.target.getAttribute('data-nombre');
+      const especie = e.target.getAttribute('data-especie');
+      const raza = e.target.getAttribute('data-raza');
+      const edad = e.target.getAttribute('data-edad');
+      const cliente = e.target.getAttribute('data-cliente');
+      document.getElementById('m_nombre').value = nombre;
+      document.getElementById('m_especie').value = especie;
+      document.getElementById('m_raza').value = raza;
+      document.getElementById('m_edad').value = edad;
+      document.getElementById('m_cliente_id').value = cliente;
+      document.getElementById('mascotaForm').dataset.editId = id;
+      document.getElementById('mascotaSubmit').textContent = 'Actualizar mascota';
+      document.getElementById('mascotaCancel').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }));
+  }
+
+  const form = document.getElementById('mascotaForm');
+  const errorEl = document.getElementById('m_error');
+  const successEl = document.getElementById('m_success');
+  const submitBtn = document.getElementById('mascotaSubmit');
+  const cancelBtn = document.getElementById('mascotaCancel');
+
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    errorEl.classList.add('hidden');
+    successEl.classList.add('hidden');
+    const payload = {
+      nombre: document.getElementById('m_nombre').value.trim(),
+      especie: document.getElementById('m_especie').value.trim(),
+      raza: document.getElementById('m_raza').value.trim(),
+      edad: parseInt(document.getElementById('m_edad').value,10),
+      cliente_id: parseInt(document.getElementById('m_cliente_id').value,10),
+    };
+    if (!payload.nombre || !payload.especie || !payload.raza || isNaN(payload.edad) || isNaN(payload.cliente_id)) {
+      errorEl.textContent = 'Todos los campos son obligatorios y deben ser válidos.';
+      errorEl.classList.remove('hidden');
+      return;
+    }
+    const editId = form.dataset.editId;
+    const method = editId ? 'PUT' : 'POST';
+    const url = editId ? `http://localhost:8000/mascotas/${editId}` : 'http://localhost:8000/mascotas';
+    const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+    if (res.ok) {
+      form.reset();
+      form.dataset.editId = '';
+      submitBtn.textContent = 'Crear mascota';
+      cancelBtn.classList.add('hidden');
+      successEl.textContent = editId ? 'Mascota actualizada.' : 'Mascota creada.';
+      successEl.classList.remove('hidden');
+      cargar();
+    } else {
+      let errMsg = 'Error en el servidor.';
+      try { const err = await res.json(); errMsg = err.detail || JSON.stringify(err); } catch {}
+      errorEl.textContent = errMsg;
+      errorEl.classList.remove('hidden');
+    }
+  });
+
+  cancelBtn.addEventListener('click', function(){
+    form.reset();
+    form.dataset.editId = '';
+    submitBtn.textContent = 'Crear mascota';
+    cancelBtn.classList.add('hidden');
+    errorEl.classList.add('hidden');
+    successEl.classList.add('hidden');
+  });
+
+  cargar();
+</script>

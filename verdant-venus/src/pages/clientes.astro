@@ -1,0 +1,135 @@
+---
+import '../styles/global.css';
+---
+
+<section class="min-h-screen bg-gradient-to-b from-green-50 via-white to-green-50 py-12">
+  <div class="max-w-3xl mx-auto bg-white p-6 rounded-2xl shadow-xl border border-gray-100">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-xl">🐾</div>
+      <div>
+        <div class="text-sm text-gray-500">Clínica</div>
+        <div class="text-lg font-bold text-green-700">Clínica Veterinaria Huellitas Felices</div>
+      </div>
+    </div>
+    <h1 class="text-2xl font-bold mb-4">Clientes</h1>
+
+    <form id="clienteForm" class="space-y-3 mb-6" data-edit-id="">
+      <input type="text" id="c_nombre" placeholder="Nombre" required class="w-full p-2 border rounded" />
+      <input type="text" id="c_direccion" placeholder="Dirección" required class="w-full p-2 border rounded" />
+      <input type="tel" id="c_telefono" placeholder="Teléfono" required class="w-full p-2 border rounded" />
+      <input type="email" id="c_correo" placeholder="Correo" required class="w-full p-2 border rounded" />
+      <div class="flex items-center gap-2">
+        <button id="clienteSubmit" type="submit" class="py-2 px-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">Crear cliente</button>
+        <button id="clienteCancel" type="button" class="py-2 px-4 bg-gray-200 text-gray-700 rounded-lg hidden">Cancelar</button>
+      </div>
+      <p id="c_error" class="text-red-500 text-sm hidden"></p>
+      <p id="c_success" class="text-green-500 text-sm hidden"></p>
+    </form>
+
+    <div class="mt-6 text-center">
+      <a href="/bienvenido" class="inline-block text-green-700 font-medium">Volver al menú principal</a>
+    </div>
+  </div>
+</section>
+
+<section class="py-12">
+  <div class="max-w-3xl mx-auto">
+    <h2 class="text-2xl font-bold mb-4">Clientes registrados</h2>
+    <div id="listaClientes" class="space-y-4">
+      <p class="text-gray-500">Cargando clientes...</p>
+    </div>
+  </div>
+</section>
+  </div>
+</section>
+
+<script>
+  async function cargar() {
+    const res = await fetch('http://localhost:8000/clientes');
+    const lista = await res.json();
+    const cont = document.getElementById('listaClientes');
+    if (!lista.length) cont.innerHTML = '<p class="text-gray-500">No hay clientes</p>';
+  cont.innerHTML = lista.map(c => `\n      <div class="p-4 border rounded">\n        <div class=\"flex justify-between items-start\">\n          <h3 class=\"font-bold\">${c.nombre} <span class=\"text-sm text-gray-500\">(#${c.id})</span></h3>\n          <div class=\"space-x-2\">\n            <button data-id=\"${c.id}\" data-nombre=\"${c.nombre}\" data-direccion=\"${c.direccion}\" data-telefono=\"${c.telefono}\" data-correo=\"${c.correo}\" class=\"editar bg-yellow-400 text-white py-1 px-2 rounded\">Editar</button>\n            <button data-id=\"${c.id}\" class=\"eliminar bg-red-500 text-white py-1 px-2 rounded\">Eliminar</button>\n          </div>\n        </div>\n        <p>${c.direccion}</p>\n        <p>${c.telefono} - ${c.correo}</p>\n      </div>\n    `).join('');
+
+    document.querySelectorAll('.eliminar').forEach(b=> b.addEventListener('click', async e => {
+      const id = e.target.getAttribute('data-id');
+      if (!confirm('¿Eliminar cliente?')) return;
+      await fetch(`http://localhost:8000/clientes/${id}`, { method: 'DELETE' });
+      cargar();
+    }));
+
+    // editar
+    document.querySelectorAll('.editar').forEach(b=> b.addEventListener('click', async e => {
+      const id = e.target.getAttribute('data-id');
+      const nombre = e.target.getAttribute('data-nombre');
+      const direccion = e.target.getAttribute('data-direccion');
+      const telefono = e.target.getAttribute('data-telefono');
+      const correo = e.target.getAttribute('data-correo');
+      document.getElementById('c_nombre').value = nombre;
+      document.getElementById('c_direccion').value = direccion;
+      document.getElementById('c_telefono').value = telefono;
+      document.getElementById('c_correo').value = correo;
+      form.dataset.editId = id;
+      submitBtn.textContent = 'Actualizar cliente';
+      cancelBtn.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }));
+  }
+
+    const form = document.getElementById('clienteForm');
+    const errorEl = document.getElementById('c_error');
+    const successEl = document.getElementById('c_success');
+    const submitBtn = document.getElementById('clienteSubmit');
+    const cancelBtn = document.getElementById('clienteCancel');
+
+    form.addEventListener('submit', async function(e){
+      e.preventDefault();
+      errorEl.classList.add('hidden');
+      successEl.classList.add('hidden');
+
+      const payload = {
+        nombre: document.getElementById('c_nombre').value.trim(),
+        direccion: document.getElementById('c_direccion').value.trim(),
+        telefono: document.getElementById('c_telefono').value.trim(),
+        correo: document.getElementById('c_correo').value.trim(),
+      };
+
+      // Simple client-side validation
+      if (!payload.nombre || !payload.direccion || !payload.telefono || !payload.correo) {
+        errorEl.textContent = 'Todos los campos son obligatorios.';
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      const editId = form.dataset.editId;
+      const method = editId ? 'PUT' : 'POST';
+      const url = editId ? `http://localhost:8000/clientes/${editId}` : 'http://localhost:8000/clientes';
+
+      const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+      if (res.ok) {
+        form.reset();
+        form.dataset.editId = '';
+        submitBtn.textContent = 'Crear cliente';
+        cancelBtn.classList.add('hidden');
+        successEl.textContent = editId ? 'Cliente actualizado.' : 'Cliente creado.';
+        successEl.classList.remove('hidden');
+        cargar();
+      } else {
+        let errMsg = 'Error en el servidor.';
+        try { const err = await res.json(); errMsg = err.detail || JSON.stringify(err); } catch {}
+        errorEl.textContent = errMsg;
+        errorEl.classList.remove('hidden');
+      }
+    });
+
+    cancelBtn.addEventListener('click', function(){
+      form.reset();
+      form.dataset.editId = '';
+      submitBtn.textContent = 'Crear cliente';
+      cancelBtn.classList.add('hidden');
+      errorEl.classList.add('hidden');
+      successEl.classList.add('hidden');
+    });
+
+    cargar();
+</script>

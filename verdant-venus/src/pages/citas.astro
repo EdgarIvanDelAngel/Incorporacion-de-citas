@@ -1,0 +1,163 @@
+---
+import '../styles/global.css';
+---
+
+<section class="min-h-screen bg-gradient-to-b from-green-50 via-white to-green-50 py-12">
+  <div class="max-w-3xl mx-auto bg-white p-6 rounded-2xl shadow-xl border border-gray-100">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-xl">📅</div>
+      <div>
+        <div class="text-sm text-gray-500">Clínica</div>
+        <div class="text-lg font-bold text-green-700">Clínica Veterinaria Huellitas Felices</div>
+      </div>
+    </div>
+    <h1 class="text-2xl font-bold mb-4">Citas</h1>
+
+    <form id="citaForm" class="space-y-3 mb-6" data-edit-id="">
+      <label class="block text-sm font-medium">Cliente</label>
+      <select id="c_cliente" class="w-full p-2 border rounded"></select>
+
+      <label class="block text-sm font-medium">Motivo</label>
+      <input type="text" id="c_motivo" placeholder="Motivo" required class="w-full p-2 border rounded" />
+
+      <label class="block text-sm font-medium">Mascotas (selecciona una o varias)</label>
+      <div id="c_mascotas_list" class="space-y-2 p-2 border rounded max-h-40 overflow-auto"></div>
+
+      <label class="block text-sm font-medium">Fecha y hora</label>
+      <input type="datetime-local" id="c_fecha" class="w-full p-2 border rounded" />
+
+      <div class="flex items-center gap-2">
+        <button id="citaSubmit" type="submit" class="py-2 px-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">Crear cita</button>
+        <button id="citaCancel" type="button" class="py-2 px-4 bg-gray-200 text-gray-700 rounded-lg hidden">Cancelar</button>
+      </div>
+      <p id="c_error" class="text-red-500 text-sm hidden"></p>
+      <p id="c_success" class="text-green-500 text-sm hidden"></p>
+    </form>
+
+    <a href="/bienvenido" class="inline-block mt-6 text-green-700 font-medium">Volver al menú principal</a>
+  </div>
+</section>
+
+<section class="py-12">
+  <div class="max-w-3xl mx-auto">
+    <h2 class="text-2xl font-bold mb-4">Citas registradas</h2>
+    <div id="listaCitas" class="space-y-4">
+      <p class="text-gray-500">Cargando citas...</p>
+    </div>
+  </div>
+</section>
+  </div>
+</section>
+
+<script>
+  async function fetchClientes() {
+    const res = await fetch('http://localhost:8000/clientes');
+    return res.ok ? await res.json() : [];
+  }
+  async function fetchMascotas() {
+    const res = await fetch('http://localhost:8000/mascotas');
+    return res.ok ? await res.json() : [];
+  }
+
+  async function cargarSelects() {
+    const clientes = await fetchClientes();
+    const select = document.getElementById('c_cliente');
+    select.innerHTML = '<option value="">-- Selecciona cliente --</option>' + clientes.map(c=>`<option value="${c.id}">${c.nombre} (#${c.id})</option>`).join('');
+
+    const mascotas = await fetchMascotas();
+    window._mascotasAll = mascotas;
+    renderMascotas();
+  }
+
+  function renderMascotas(filterClienteId) {
+    const list = document.getElementById('c_mascotas_list');
+    const mascotas = (window._mascotasAll || []).filter(m => !filterClienteId || m.cliente_id == filterClienteId);
+    if (!mascotas.length) {
+      list.innerHTML = '<p class="text-gray-500">No hay mascotas para este cliente</p>';
+      return;
+    }
+    list.innerHTML = mascotas.map(m=>`<label class=\"flex items-center gap-2\"><input type=\"checkbox\" value=\"${m.id}\" /> <span>${m.nombre} (${m.especie}) - #${m.id}</span></label>`).join('');
+  }
+
+  document.getElementById('c_cliente').addEventListener('change', function(e){
+    const id = e.target.value;
+    renderMascotas(id);
+  });
+
+  async function cargarCitas() {
+    const res = await fetch('http://localhost:8000/citas');
+    const lista = res.ok ? await res.json() : [];
+    const cont = document.getElementById('listaCitas');
+    if (!lista.length) cont.innerHTML = '<p class="text-gray-500">No hay citas</p>';
+      cont.innerHTML = lista.map(c=> `\n      <div class=\"p-4 border rounded\">\n        <div class=\"flex justify-between items-start\">\n          <div>\n            <h3 class=\"font-bold\">Motivo: ${c.motivo}</h3>\n            <p>Cliente (ID): ${c.cliente_id}</p>\n            <p>Mascotas (IDs): ${c.mascota_ids.join(', ')}</p>\n            <p>Fecha: ${new Date(c.fecha).toLocaleString()}</p>\n            <p>Estado: ${c.estado || 'Pendiente'}</p>\n          </div>\n          <div class=\"space-x-2\">\n            ${c.estado === 'Pendiente' ? `<button data-id=\"${c.id}\" class=\"confirmar bg-blue-500 text-white py-1 px-2 rounded\">Confirmar</button>` : ''}\n            <button data-id=\"${c.id}\" class=\"eliminar bg-red-500 text-white py-1 px-2 rounded\">Eliminar</button>\n          </div>\n        </div>\n      </div>\n    `).join('');
+
+    document.querySelectorAll('.eliminar').forEach(b=> b.addEventListener('click', async e => {
+      const id = e.target.getAttribute('data-id');
+      if (!confirm('¿Eliminar cita?')) return;
+      await fetch(`http://localhost:8000/citas/${id}`, { method: 'DELETE' });
+      cargarCitas();
+    }));
+
+    document.querySelectorAll('.confirmar').forEach(b=> b.addEventListener('click', async e => {
+      const id = e.target.getAttribute('data-id');
+      if (!confirm('¿Confirmar esta cita?')) return;
+      const res = await fetch(`http://localhost:8000/citas/${id}/confirm`, { method: 'PUT' });
+      if (res.ok) cargarCitas(); else alert('Error confirmando cita');
+    }));
+  }
+
+  const form = document.getElementById('citaForm');
+  const errorEl = document.getElementById('c_error');
+  const successEl = document.getElementById('c_success');
+  const submitBtn = document.getElementById('citaSubmit');
+  const cancelBtn = document.getElementById('citaCancel');
+
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    errorEl.classList.add('hidden');
+    successEl.classList.add('hidden');
+    const cliente_id = parseInt(document.getElementById('c_cliente').value,10);
+    const motivo = document.getElementById('c_motivo').value.trim();
+    const fecha = document.getElementById('c_fecha').value;
+    const checkboxes = Array.from(document.querySelectorAll('#c_mascotas_list input[type="checkbox"]:checked'));
+    const mascota_ids = checkboxes.map(cb=>parseInt(cb.value,10));
+
+    if (!cliente_id || !motivo || !fecha || mascota_ids.length===0) {
+      errorEl.textContent = 'Rellena cliente, motivo, fecha y selecciona al menos una mascota.';
+      errorEl.classList.remove('hidden');
+      return;
+    }
+
+    // convert datetime-local to epoch ms (construct local Date from parts)
+    const dtParts = fecha.split('T');
+    const dateParts = dtParts[0].split('-').map(n=>parseInt(n,10));
+    const timeParts = dtParts[1].split(':').map(n=>parseInt(n,10));
+    const localDt = new Date(dateParts[0], dateParts[1]-1, dateParts[2], timeParts[0], timeParts[1], 0, 0);
+    const fechaMs = localDt.getTime();
+
+    const payload = { cliente_id, motivo, fecha: fechaMs, mascota_ids };
+    const res = await fetch('http://localhost:8000/citas', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+    if (res.ok) {
+      form.reset();
+      successEl.textContent = 'Cita creada.';
+      successEl.classList.remove('hidden');
+      cargarCitas();
+    } else {
+      let errMsg = 'Error creando cita.';
+      try { const err = await res.json(); errMsg = err.detail || JSON.stringify(err); } catch {}
+      errorEl.textContent = errMsg;
+      errorEl.classList.remove('hidden');
+    }
+  });
+
+  cancelBtn.addEventListener('click', function(){
+    form.reset();
+    errorEl.classList.add('hidden');
+    successEl.classList.add('hidden');
+    cancelBtn.classList.add('hidden');
+  });
+
+  // init
+  await cargarSelects();
+  cargarCitas();
+</script>
